@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en-us">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <title>Chef_Bet</title>
+    <link rel="stylesheet" href="TemplateData/style.css">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>
+        var unityInstance;
+
+        function setUnityInstance(instance) {
+            unityInstance = instance;
+            window.unityInstance = instance;
+            console.log("Unity instance set globally");
+        }
+    </script>
+</head>
+<body>
+    <main id="unity-container">
+        <canvas id="unity-canvas" tabindex="-1" aria-label="Chef_Bet game"></canvas>
+        <section id="loading-screen" aria-label="Loading game">
+            <div class="loader-content">
+                <img class="brand-logo" src="TemplateData/companylogo.png" alt="Company logo">
+                <div class="loading-caption">PREPARING YOUR GAME</div>
+                <div class="progress-row">
+                    <div id="progress-track" role="progressbar" aria-label="Game loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                        <div id="progress-fill"></div>
+                    </div>
+                    <span id="progress-percent" aria-live="polite">0%</span>
+                </div>
+            </div>
+        </section>
+        <div id="unity-warning" role="alert" aria-live="assertive"></div>
+    </main>
+
+    <script>
+        var container = document.querySelector("#unity-container");
+        var canvas = document.querySelector("#unity-canvas");
+        var progressFill = document.querySelector("#progress-fill");
+        var progressTrack = document.querySelector("#progress-track");
+        var progressPercent = document.querySelector("#progress-percent");
+        var warningBanner = document.querySelector("#unity-warning");
+
+        function updateViewportHeight() {
+            var visibleHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+            document.documentElement.style.setProperty("--viewport-height", visibleHeight + "px");
+        }
+
+        updateViewportHeight();
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener("resize", updateViewportHeight);
+        } else {
+            window.addEventListener("resize", updateViewportHeight);
+        }
+
+        function unityShowBanner(message, type) {
+            var messageElement = document.createElement("div");
+            messageElement.className = "unity-message unity-message-" + type;
+            messageElement.textContent = message;
+            warningBanner.appendChild(messageElement);
+
+            if (type !== "error") {
+                window.setTimeout(function () {
+                    messageElement.remove();
+                }, 5000);
+            }
+        }
+
+        function setLoadingProgress(progress) {
+            var percentage = Math.max(0, Math.min(100, Math.round(progress * 100)));
+            progressFill.style.width = percentage + "%";
+            progressPercent.textContent = percentage + "%";
+            progressTrack.setAttribute("aria-valuenow", String(percentage));
+        }
+
+        var buildUrl = "Build";
+        var loaderUrl = buildUrl + "/ChefBet.loader.js";
+        var config = {
+            arguments: [],
+            dataUrl: buildUrl + "/ChefBet.data.unityweb",
+            frameworkUrl: buildUrl + "/ChefBet.framework.js.unityweb",
+            codeUrl: buildUrl + "/ChefBet.wasm.unityweb",
+            streamingAssetsUrl: "StreamingAssets",
+            companyName: "DefaultCompany",
+            productName: "Chef_Bet",
+            productVersion: "1.0",
+            showBanner: unityShowBanner,
+            matchWebGLToCanvasSize: true,
+            devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+            autoSyncPersistentDataPath: true
+        };
+
+        var loaderScript = document.createElement("script");
+        loaderScript.src = loaderUrl;
+        loaderScript.onload = function () {
+            createUnityInstance(canvas, config, setLoadingProgress).then(function (instance) {
+                setUnityInstance(instance);
+                container.classList.add("is-loaded");
+            }).catch(function (message) {
+                unityShowBanner("Unable to start the game: " + message, "error");
+            });
+        };
+        loaderScript.onerror = function () {
+            unityShowBanner("The game loader could not be downloaded. Please refresh to try again.", "error");
+        };
+        document.body.appendChild(loaderScript);
+    </script>
+</body>
+</html>
